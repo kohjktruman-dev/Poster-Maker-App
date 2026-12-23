@@ -1,0 +1,2301 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poster Maker App</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#111827;
+      --card:#1f2937;
+      --muted:#94a3b8;
+      --text:#e5e7eb;
+      --accent:#38bdf8;
+      --accent2:#8b5cf6;
+      --border:#334155;
+      --success:#22c55e;
+      --danger:#ef4444;
+      --paper:#ffffff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(135deg,#081120,#111827 45%,#0f172a);
+      color:var(--text);
+    }
+    button, input, select, textarea{
+      font:inherit;
+    }
+    .app{
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+    header{
+      padding:20px 28px;
+      border-bottom:1px solid rgba(148,163,184,.18);
+      background:rgba(15,23,42,.7);
+      backdrop-filter: blur(10px);
+      position:sticky;
+      top:0;
+      z-index:10;
+    }
+    header h1{
+      margin:0;
+      font-size:22px;
+      letter-spacing:.2px;
+    }
+    header p{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:14px;
+    }
+    main{
+      flex:1;
+      padding:24px;
+      width:min(1400px,100%);
+      margin:0 auto;
+    }
+    .page{display:none; animation:fade .18s ease-out;}
+    .page.active{display:block;}
+    @keyframes fade{from{opacity:.6; transform:translateY(6px)} to{opacity:1; transform:none}}
+    .grid{
+      display:grid;
+      gap:18px;
+    }
+    .home-grid{
+      grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+      margin-top:18px;
+    }
+    .card{
+      background:rgba(17,24,39,.88);
+      border:1px solid rgba(51,65,85,.95);
+      border-radius:18px;
+      padding:20px;
+      box-shadow:0 18px 50px rgba(0,0,0,.22);
+    }
+    .card h2, .card h3{margin:0 0 10px}
+    .card p{margin:0;color:var(--muted);line-height:1.5}
+    .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+    .btn{
+      border:none;
+      border-radius:12px;
+      padding:12px 16px;
+      cursor:pointer;
+      color:white;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      font-weight:600;
+      transition:transform .12s ease, opacity .12s ease;
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn.secondary{
+      background:#1e293b;
+      border:1px solid var(--border);
+      color:var(--text);
+    }
+    .btn.ghost{
+      background:transparent;
+      border:1px solid var(--border);
+      color:var(--text);
+    }
+    .btn.success{background:linear-gradient(135deg,#22c55e,#16a34a)}
+    .btn.danger{background:linear-gradient(135deg,#ef4444,#dc2626)}
+    .stepper{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:18px;
+    }
+    .chip{
+      border:1px solid var(--border);
+      background:rgba(15,23,42,.7);
+      color:var(--text);
+      padding:10px 14px;
+      border-radius:999px;
+      font-size:14px;
+    }
+    .chip.active{
+      border-color:rgba(56,189,248,.7);
+      box-shadow:0 0 0 2px rgba(56,189,248,.12) inset;
+    }
+    .form-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      gap:14px;
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .field label{
+      font-size:14px;
+      color:#cbd5e1;
+    }
+    input[type="text"], input[type="date"], input[type="time"], select, textarea{
+      background:#0b1220;
+      color:var(--text);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:12px 14px;
+      outline:none;
+    }
+    textarea{
+      min-height:150px;
+      resize:vertical;
+      line-height:1.5;
+    }
+    .help{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.4;
+    }
+    .split{
+      display:grid;
+      grid-template-columns:minmax(320px,420px) minmax(320px,1fr);
+      gap:18px;
+      align-items:start;
+    }
+    @media (max-width: 1000px){
+      .split{grid-template-columns:1fr}
+    }
+    .poster-shell{
+      background:linear-gradient(180deg, rgba(15,23,42,.85), rgba(2,6,23,.85));
+      border:1px solid rgba(51,65,85,.9);
+      border-radius:18px;
+      padding:16px;
+    }
+    .poster-stage{
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+      overflow:auto;
+      padding:10px;
+    }
+    #posterCanvasWrap{
+      position:relative;
+      box-shadow:0 22px 60px rgba(0,0,0,.35);
+      border-radius:10px;
+      overflow:hidden;
+      background:#fff;
+      transform-origin: top left;
+    }
+    #posterCanvas{
+      display:block;
+      background:#fff;
+    }
+    .layer{
+      position:absolute;
+      border:1px dashed rgba(15,23,42,.45);
+      box-shadow:0 6px 16px rgba(0,0,0,.12);
+      background:transparent;
+      cursor:move;
+      user-select:none;
+    }
+    .layer img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+      pointer-events:none;
+    }
+    .layer .label{
+      position:absolute;
+      left:4px;
+      top:4px;
+      font-size:11px;
+      background:rgba(15,23,42,.78);
+      color:white;
+      padding:2px 6px;
+      border-radius:999px;
+      pointer-events:none;
+    }
+    .small-note{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:10px;
+    }
+    .poster-list{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+      gap:14px;
+      margin-top:18px;
+    }
+    .poster-item{
+      background:rgba(17,24,39,.9);
+      border:1px solid rgba(51,65,85,.9);
+      border-radius:16px;
+      padding:14px;
+    }
+    .poster-item img{
+      width:100%;
+      border-radius:12px;
+      border:1px solid rgba(51,65,85,.9);
+      background:#fff;
+      display:block;
+    }
+    .poster-item h4{margin:12px 0 6px}
+    .poster-item p{margin:0 0 12px;color:var(--muted);font-size:13px}
+    .inline-row{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .stack{
+      display:grid;
+      gap:12px;
+    }
+    .lang-box{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:14px;
+      background:rgba(2,6,23,.35);
+    }
+    .lang-head{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:center;
+      margin-bottom:10px;
+    }
+    .lang-head strong{font-size:14px}
+    .hidden{display:none !important;}
+    .thumbs{
+      display:grid;
+      gap:12px;
+      grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+      margin-top:10px;
+    }
+    .thumb{
+      border:1px solid var(--border);
+      background:#0b1220;
+      border-radius:12px;
+      overflow:hidden;
+      padding:8px;
+    }
+    .thumb img{width:100%; height:88px; object-fit:cover; border-radius:8px; display:block; background:#fff;}
+    .thumb small{display:block; margin-top:8px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    .toggle{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      margin-bottom:10px;
+      color:var(--text);
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:34px;
+      height:34px;
+      border-radius:11px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      font-weight:800;
+    }
+    .mini{
+      font-size:12px;
+      color:var(--muted);
+    }
+    .template-picker{
+      margin-top:14px;
+      padding:14px;
+      border:1px solid rgba(51,65,85,.95);
+      border-radius:16px;
+      background:rgba(2,6,23,.22);
+    }
+    .template-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+      gap:12px;
+      margin-top:12px;
+    }
+    .template-card{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      cursor:pointer;
+      background:#0b1220;
+      transition:transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+    .template-card:hover{transform:translateY(-1px)}
+    .template-card.active{
+      border-color:rgba(56,189,248,.72);
+      box-shadow:0 0 0 2px rgba(56,189,248,.12) inset;
+    }
+    .bg-controls{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+      gap:12px;
+      margin-top:12px;
+    }
+    .template-note{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.45;
+    }
+    .color-swatch-row{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+      gap:12px;
+      margin-top:12px;
+    }
+    .template-preview{
+      height:92px;
+      border-radius:10px;
+      margin-bottom:10px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.08);
+      display:flex;
+      align-items:stretch;
+      justify-content:stretch;
+    }
+    .template-preview .bar{width:100%}
+
+    .tetris-mode{
+      position:fixed;
+      inset:0;
+      background:#020617;
+      z-index:9999;
+      display:flex;
+      flex-direction:column;
+    }
+    .tetris-mode.hidden{display:none !important;}
+    .tetris-topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:14px 18px;
+      border-bottom:1px solid rgba(148,163,184,.2);
+      background:rgba(15,23,42,.96);
+      color:#e2e8f0;
+      font-size:14px;
+      flex:0 0 auto;
+    }
+    .tetris-topbar strong{font-size:16px}
+    .tetris-frame-wrap{
+      position:relative;
+      flex:1 1 auto;
+      min-height:0;
+      background:#020617;
+    }
+    .tetris-frame-wrap iframe{
+      width:100%;
+      height:100%;
+      border:0;
+      background:#000;
+    }
+    .tetris-hint{
+      color:#94a3b8;
+      font-size:13px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="badge">P</div>
+      <div>
+        <h1>Poster Maker</h1>
+        <p>Create downloadable posters from descriptions, events, and uploaded images.</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="homePage" class="page active">
+      <div class="card">
+        <h2>Home</h2>
+        <p>Choose what you want to do next.</p>
+        <div class="grid home-grid">
+          <div class="card">
+            <h3>Create a new poster</h3>
+            <p>Build a poster from a description, event details, translations, and images.</p>
+            <div class="btn-row">
+              <button class="btn" onclick="goTo('createPage')">Create new poster</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>View past posters</h3>
+            <p>Open posters you created earlier, preview them, and download them again.</p>
+            <div class="btn-row">
+              <button class="btn secondary" onclick="goTo('pastPage'); renderPastPosters()">View past created posters</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="createPage" class="page">
+      <div class="card">
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn ghost" onclick="goTo('homePage')">← Back</button>
+        </div>
+        <h2>Create a new poster</h2>
+        <p>Start by selecting a sheet size and the poster purpose.</p>
+
+        <div class="stepper" style="margin-top:18px">
+          <div id="step1Chip" class="chip active">1. Size</div>
+          <div id="step2Chip" class="chip">2. Purpose</div>
+          <div id="step3Chip" class="chip">3. Design</div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="posterSize">Poster size</label>
+            <select id="posterSize" onchange="handleSetupChange()">
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="A3">A3</option>
+              <option value="A4" selected>A4</option>
+              <option value="A5">A5</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="purposeSelect">Purpose</label>
+            <select id="purposeSelect" onchange="handleSetupChange()">
+              <option value="">Choose one</option>
+              <option value="general">General poster</option>
+              <option value="event">Event poster</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="template-picker">
+          <div class="field">
+            <label for="templateSource">Template source</label>
+            <select id="templateSource" onchange="handleTemplateChange()">
+              <option value="current">Current template</option>
+              <option value="editable">Editable poster template</option>
+              <option value="adobe">Adobe Express templates</option>
+              <option value="custom">Custom uploaded templates</option>
+            </select>
+          </div>
+          <div id="editableTemplatePanel" class="hidden" style="margin-top:12px">
+            <p class="help">This template is the cleaned poster layout based on your reference image. Use the controls below to change the background look and colors.</p>
+            <div class="bg-controls">
+              <div class="field">
+                <label for="backgroundStyle">Background look</label>
+                <select id="backgroundStyle" onchange="handleBackgroundChange()">
+                  <option value="brush">Brush-stroke poster</option>
+                  <option value="gradient">Soft gradient</option>
+                  <option value="paper">Clean paper</option>
+                  <option value="solid">Solid color</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="backgroundColor1">Primary color</label>
+                <input id="backgroundColor1" type="color" value="#2fa7ff" onchange="handleBackgroundChange()" />
+              </div>
+              <div class="field">
+                <label for="backgroundColor2">Secondary color</label>
+                <input id="backgroundColor2" type="color" value="#e6f3ff" onchange="handleBackgroundChange()" />
+              </div>
+            </div>
+            <div class="template-grid" id="editableTemplateCards"></div>
+          </div>
+          <div id="adobeTemplatePanel" class="hidden" style="margin-top:12px">
+            <p class="help">Adobe Express has an embeddable Template Browser inside the Adobe Express Embed SDK. Use the fields below to connect the browser and launch templates inside this app.</p>
+            <p class="help">How to get Adobe Client ID: <a href="https://helpx.adobe.com/sign/web/kb/how-to-create-client-id-and-client-secret-adobe-sign.html" target="_blank" rel="noopener noreferrer">https://helpx.adobe.com/sign/web/kb/how-to-create-client-id-and-client-secret-adobe-sign.html</a></p>
+            <p class="help">How to get URNs: <a href="https://developer.adobe.com/express/embed-sdk/docs/guides/concepts/template-browser#collection-identifiers-urns" target="_blank" rel="noopener noreferrer">https://developer.adobe.com/express/embed-sdk/docs/guides/concepts/template-browser#collection-identifiers-urns</a></p>
+            <div class="field">
+              <label for="adobeClientId">Adobe client ID</label>
+              <input id="adobeClientId" type="text" placeholder="Paste your Adobe client ID" oninput="handleTemplateChange()" />
+            </div>
+            <div class="field">
+              <label for="adobeAppName">App name</label>
+              <input id="adobeAppName" type="text" placeholder="Poster Maker" oninput="handleTemplateChange()" />
+            </div>
+            <div class="field">
+              <label for="adobeCollectionUrn">Template collection URN</label>
+              <input id="adobeCollectionUrn" type="text" placeholder="urn:aaid:sc:..." oninput="handleTemplateChange()" />
+            </div>
+            <div class="field">
+              <label for="adobeSearch">Search term</label>
+              <input id="adobeSearch" type="text" placeholder="poster, event, business" oninput="handleTemplateChange()" />
+            </div>
+            <div class="btn-row">
+              <button class="btn success" type="button" onclick="openAdobeTemplateBrowser()">Open Adobe Express template browser</button>
+            </div>
+            <div class="template-grid" id="templateCards"></div>
+          </div>
+          <div id="customTemplatePanel" class="hidden" style="margin-top:12px">
+            <p class="help">Create your own poster template by uploading a reference photo or sketch that has boxes or circles showing the parts you want in the finished poster. Give the template a name and save it for reuse. You can still edit the background style and colors.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="customTemplateName">Template name</label>
+                <input id="customTemplateName" type="text" placeholder="My custom poster template" oninput="handleTemplateChange()" />
+              </div>
+              <div class="field">
+                <label for="customTemplateImage">Template reference image</label>
+                <input id="customTemplateImage" type="file" accept="image/*" onchange="handleCustomTemplateFile(event)" />
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn success" type="button" onclick="addCustomTemplate()">Save custom template</button>
+            </div>
+            <div class="bg-controls">
+              <div class="field">
+                <label for="backgroundStyle">Background look</label>
+                <select id="backgroundStyle" onchange="handleBackgroundChange()">
+                  <option value="brush">Brush-stroke poster</option>
+                  <option value="gradient">Soft gradient</option>
+                  <option value="paper">Clean paper</option>
+                  <option value="solid">Solid color</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="backgroundColor1">Primary color</label>
+                <input id="backgroundColor1" type="color" value="#2fa7ff" onchange="handleBackgroundChange()" />
+              </div>
+              <div class="field">
+                <label for="backgroundColor2">Secondary color</label>
+                <input id="backgroundColor2" type="color" value="#e6f3ff" onchange="handleBackgroundChange()" />
+              </div>
+            </div>
+            <div class="template-grid" id="customTemplateCards"></div>
+          </div>
+        </div>
+
+        <p class="help" style="margin-top:14px">A preview editor will appear after you choose a purpose and template.</p>
+      </div>
+
+      <div id="designArea" class="split hidden" style="margin-top:18px">
+        <div class="card">
+          <div id="generalForm" class="hidden stack">
+            <h3>General poster</h3>
+            <div class="field">
+              <label for="generalDescription">Description</label>
+              <textarea id="generalDescription" placeholder="Describe the poster you want..."></textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn success" onclick="generatePoster()">Create downloadable poster</button>
+            </div>
+            <p class="help">The app will turn your description into a clean, downloadable poster layout.</p>
+          </div>
+
+          <div id="eventForm" class="hidden stack">
+            <h3>Event poster</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="eventDate">Date</label>
+                <input id="eventDate" type="date" />
+              </div>
+              <div class="field">
+                <label for="eventTime">Time</label>
+                <input id="eventTime" type="time" />
+              </div>
+              <div class="field">
+                <label for="eventLocation">Location</label>
+                <input id="eventLocation" type="text" placeholder="Event location" />
+              </div>
+              <div class="field">
+                <label for="eventTitle">Event title</label>
+                <input id="eventTitle" type="text" placeholder="Optional title" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="eventDescription">Short description</label>
+              <textarea id="eventDescription" placeholder="What is the event about?"></textarea>
+            </div>
+
+            <div class="card" style="padding:14px; background:rgba(2,6,23,.25)">
+              <div class="toggle">
+                <input id="showTranslations" type="checkbox" onchange="toggleTranslations()" />
+                <label for="showTranslations">Add translated description</label>
+              </div>
+              <div id="translationArea" class="hidden stack">
+                <div class="field">
+                  <label for="translationLanguage">Language</label>
+                  <select id="translationLanguage" onchange="renderTranslationBoxes()">
+                    <option value="zh">Chinese (Simplified)</option>
+                    <option value="ms">Malay</option>
+                    <option value="ta">Tamil (Singapore)</option>
+                  </select>
+                </div>
+                <div id="translationBoxes"></div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:14px; background:rgba(2,6,23,.25)">
+              <h4 style="margin:0 0 10px">AI-generated image</h4>
+              <p class="help">Generate a real image from your poster description and place it directly into the poster export. Paste your OpenAI API key below to enable generation in this browser.</p>
+              <p class="help">How to get OpenAI API Key: <a href="https://help.openai.com/en/articles/4936850-where-do-i-find-my-openai-api-key" target="_blank" rel="noopener noreferrer">https://help.openai.com/en/articles/4936850-where-do-i-find-my-openai-api-key</a></p>
+              <div class="field">
+                <label for="openAIKey">OpenAI API key</label>
+                <input id="openAIKey" type="password" placeholder="sk-..." autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="aiPrompt">Image prompt</label>
+                <input id="aiPrompt" type="text" placeholder="Describe the image you want generated" />
+              </div>
+              <div class="btn-row">
+                <button class="btn secondary" onclick="generateAIImage()">Generate and place image</button>
+                <button class="btn ghost" onclick="clearAIImage()">Remove AI image</button>
+              </div>
+              <div id="aiStatus" class="small-note"></div>
+              <div id="aiImagePreview" class="thumb hidden" style="margin-top:10px"></div>
+            </div>
+
+            <div class="card" style="padding:14px; background:rgba(2,6,23,.25)">
+              <h4 style="margin:0 0 10px">Upload PNG files</h4>
+              <p class="help">Upload up to 3 PNG files. Drag them anywhere on the poster preview to position them.</p>
+              <input id="pngUpload" type="file" accept="image/png" multiple onchange="handlePngUpload(event)" />
+              <div id="uploadedThumbs" class="thumbs"></div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn success" onclick="generatePoster()">Create downloadable poster</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="poster-shell">
+          <div class="inline-row" style="justify-content:space-between; margin-bottom:10px">
+            <div>
+              <strong>Poster preview</strong>
+              <div class="mini" id="posterSizeLabel">A4 — 210 × 297 mm</div>
+            </div>
+            <div class="inline-row">
+              <button class="btn secondary" onclick="downloadPoster()">Download PNG</button>
+              <button class="btn ghost" onclick="saveCurrentPoster()">Save to past posters</button>
+            </div>
+          </div>
+          <div class="poster-stage">
+            <div id="posterCanvasWrap">
+              <canvas id="posterCanvas"></canvas>
+              <div id="layersOverlay"></div>
+            </div>
+          </div>
+          <div class="small-note">Tip: after generating images, you can drag them inside the poster preview to change their position.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pastPage" class="page">
+      <div class="card">
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn ghost" onclick="goTo('homePage')">← Back</button>
+          <button class="btn secondary" onclick="renderPastPosters()">Refresh</button>
+        </div>
+        <h2>Past created posters</h2>
+        <p>View and download posters that were saved in this browser.</p>
+        <div id="pastPosters" class="poster-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="tetrisMode" class="tetris-mode hidden" aria-hidden="true">
+    <div class="tetris-topbar">
+      <div>
+        <strong>Tetris mode</strong>
+        <div class="tetris-hint">Typing <b>PAJITNOV</b> opens this view. Press <b>ENTER</b> while <b>Caps Lock</b> is on to return.</div>
+      </div>
+      <div class="tetris-hint">Linked site: play.tetris.com</div>
+    </div>
+    <div class="tetris-frame-wrap">
+      <iframe id="tetrisFrame" src="https://play.tetris.com/" title="Tetris" allow="fullscreen; autoplay"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+  const sizeMap = {
+    A1: {mm:[594,841], px:[800,1132]},
+    A2: {mm:[420,594], px:[707,1000]},
+    A3: {mm:[297,420], px:[595,842]},
+    A4: {mm:[210,297], px:[500,707]},
+    A5: {mm:[148,210], px:[420,595]},
+  };
+
+  const state = {
+    page: 'homePage',
+    purpose: '',
+    size: 'A4',
+    templateSource: 'current',
+    templateChoice: 'current',
+    adobeClientId: '',
+    adobeAppName: 'Poster Maker',
+    adobeCollectionUrn: '',
+    adobeSearch: 'poster',
+    adobeSDKReady: false,
+    adobeModule: null,
+    adobeSDKLoading: null,
+    poster: null,
+    layers: [],
+    aiImage: null,
+    uploaded: [],
+    customTemplates: JSON.parse(localStorage.getItem('posterMakerCustomTemplates') || '[]'),
+    translationBoxes: { zh:'', ms:'', ta:'' },
+    mode: 'main'
+  };
+
+  const adobes = document.getElementById('posterCanvas');
+  const ctx = adobes.getContext('2d');
+  const overlay = document.getElementById('layersOverlay');
+  const wrap = document.getElementById('posterCanvasWrap');
+  const openAIKeyInput = document.getElementById('openAIKey');
+  const savedKey = localStorage.getItem('posterMakerOpenAIKey');
+  if(savedKey) openAIKeyInput.value = savedKey;
+  openAIKeyInput.addEventListener('change', () => {
+    const key = openAIKeyInput.value.trim();
+    if(key) localStorage.setItem('posterMakerOpenAIKey', key);
+    else localStorage.removeItem('posterMakerOpenAIKey');
+  });
+
+  const secretCode = 'PAJITNOV';
+  let secretBuffer = '';
+
+  function showTetrisMode(){
+    state.mode = 'tetris';
+    const modeEl = document.getElementById('tetrisMode');
+    modeEl.classList.remove('hidden');
+    modeEl.setAttribute('aria-hidden', 'false');
+    document.getElementById('tetrisFrame').focus();
+  }
+
+  function showMainMode(){
+    state.mode = 'main';
+    const modeEl = document.getElementById('tetrisMode');
+    modeEl.classList.add('hidden');
+    modeEl.setAttribute('aria-hidden', 'true');
+    window.focus();
+  }
+
+  function handleSecretTyping(e){
+    if(state.mode !== 'main') return;
+    const active = document.activeElement;
+    const typingField = active && (
+      active.tagName === 'INPUT' ||
+      active.tagName === 'TEXTAREA' ||
+      active.tagName === 'SELECT' ||
+      active.isContentEditable
+    );
+    if(typingField) return;
+    if(e.key && e.key.length === 1 && /^[a-zA-Z]$/.test(e.key)){
+      secretBuffer = (secretBuffer + e.key.toUpperCase()).slice(-secretCode.length);
+      if(secretBuffer === secretCode){
+        secretBuffer = '';
+        showTetrisMode();
+      }
+    }
+  }
+
+  function handleTetrisExit(e){
+    if(state.mode !== 'tetris') return;
+    if(e.key === 'Enter' && e.getModifierState && e.getModifierState('CapsLock')){
+      e.preventDefault();
+      e.stopPropagation();
+      showMainMode();
+    }
+  }
+
+  document.addEventListener('keydown', handleSecretTyping, true);
+  document.addEventListener('keydown', handleTetrisExit, true);
+
+  function goTo(pageId){
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    state.page = pageId;
+  }
+
+  function handleSetupChange(){
+    state.size = document.getElementById('posterSize').value;
+    state.purpose = document.getElementById('purposeSelect').value;
+    document.getElementById('posterSizeLabel').textContent = `${state.size} — ${sizeMap[state.size].mm[0]} × ${sizeMap[state.size].mm[1]} mm`;
+    const designArea = document.getElementById('designArea');
+    const general = document.getElementById('generalForm');
+    const eventForm = document.getElementById('eventForm');
+    if(state.purpose){
+      designArea.classList.remove('hidden');
+      if(state.purpose === 'general'){
+        general.classList.remove('hidden');
+        eventForm.classList.add('hidden');
+      }else{
+        general.classList.add('hidden');
+        eventForm.classList.remove('hidden');
+      }
+      initCanvas();
+      renderPoster();
+      document.getElementById('step1Chip').classList.add('active');
+      document.getElementById('step2Chip').classList.add('active');
+      document.getElementById('step3Chip').classList.add('active');
+    }else{
+      designArea.classList.add('hidden');
+      document.getElementById('step1Chip').classList.add('active');
+      document.getElementById('step2Chip').classList.remove('active');
+      document.getElementById('step3Chip').classList.remove('active');
+    }
+    handleTemplateChange();
+  }
+
+
+  const templateCatalog = [
+    { id:'current', title:'Current template', subtitle:'Your existing built-in layout', accent:'#38bdf8', bg1:'#0f172a', bg2:'#e2e8f0' },
+    { id:'adobe-clean', title:'Adobe clean', subtitle:'Minimal editorial look', accent:'#0ea5e9', bg1:'#ffffff', bg2:'#cbd5e1' },
+    { id:'adobe-bold', title:'Adobe bold', subtitle:'High-contrast promo style', accent:'#f97316', bg1:'#111827', bg2:'#f8fafc' },
+    { id:'adobe-event', title:'Adobe event', subtitle:'Color-blocked event layout', accent:'#8b5cf6', bg1:'#f5f3ff', bg2:'#ddd6fe' }
+  ];
+
+  function handleTemplateChange(){
+    state.templateSource = document.getElementById('templateSource').value;
+    const panel = document.getElementById('adobeTemplatePanel');
+    const clientId = document.getElementById('adobeClientId');
+    const appName = document.getElementById('adobeAppName');
+    const urn = document.getElementById('adobeCollectionUrn');
+    const search = document.getElementById('adobeSearch');
+    if(state.templateSource === 'adobe'){
+      panel.classList.remove('hidden');
+      state.adobeClientId = clientId.value.trim();
+      state.adobeAppName = appName.value.trim() || 'Poster Maker';
+      state.adobeCollectionUrn = urn.value.trim();
+      state.adobeSearch = search.value.trim();
+      if(state.templateChoice === 'current') state.templateChoice = 'adobe-clean';
+    }else{
+      panel.classList.add('hidden');
+      state.templateChoice = 'current';
+    }
+    renderTemplateCards();
+    renderPoster();
+  }
+
+  function renderTemplateCards(){
+    const box = document.getElementById('templateCards');
+    if(!box) return;
+    const cards = templateCatalog.filter(t => t.id !== 'current');
+    box.innerHTML = cards.map(t => `
+      <div class="template-card ${state.templateChoice === t.id ? 'active' : ''}" onclick="selectTemplate('${t.id}')">
+        <div class="template-preview" style="background:linear-gradient(135deg, ${t.bg1}, ${t.bg2});">
+          <div class="bar" style="background:linear-gradient(135deg, ${t.accent}, ${t.bg2}); opacity:.95"></div>
+        </div>
+        <strong>${t.title}</strong>
+        <div class="mini">${t.subtitle}</div>
+      </div>
+    `).join('');
+  }
+
+  function selectTemplate(id){
+    state.templateChoice = id;
+    renderTemplateCards();
+    renderPoster();
+  }
+
+  function getTemplateStyle(){
+    return templateCatalog.find(t => t.id === state.templateChoice) || templateCatalog[0];
+  }
+
+  function loadAdobeExpressSDK(){
+    if(state.adobeSDKReady) return Promise.resolve(window.CCEverywhere);
+    if(state.adobeSDKLoading) return state.adobeSDKLoading;
+    state.adobeSDKLoading = new Promise((resolve, reject) => {
+      if(window.CCEverywhere){
+        state.adobeSDKReady = true;
+        resolve(window.CCEverywhere);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://cc-embed.adobe.com/sdk/v4/CCEverywhere.js';
+      script.async = true;
+      script.onload = () => { state.adobeSDKReady = true; resolve(window.CCEverywhere); };
+      script.onerror = () => reject(new Error('Adobe Express SDK failed to load.'));
+      document.head.appendChild(script);
+    });
+    return state.adobeSDKLoading;
+  }
+
+  async function openAdobeTemplateBrowser(){
+    try{
+      state.templateSource = 'adobe';
+      document.getElementById('templateSource').value = 'adobe';
+      handleTemplateChange();
+      const clientId = (document.getElementById('adobeClientId').value || '').trim();
+      const appName = (document.getElementById('adobeAppName').value || '').trim() || 'Poster Maker';
+      const urn = (document.getElementById('adobeCollectionUrn').value || '').trim();
+      const search = (document.getElementById('adobeSearch').value || '').trim() || 'poster';
+      if(!clientId){
+        alert('Add your Adobe client ID first.');
+        return;
+      }
+      const CCEverywhere = await loadAdobeExpressSDK();
+      const { module } = await CCEverywhere.initialize({ clientId, appName, platformCategory: 'web' }, { locale: 'en_US' });
+      const appConfig = {
+        contentBrowseConfig: {
+          headerText: 'Browse Adobe Express templates',
+          searchQuery: search,
+          hideSearchBar: false,
+          hideFilters: false,
+          ...(urn ? { categoriesConfig: [{ category: 'templates', collectionId: urn }] } : {})
+        },
+        // Show the full editor after selection.
+      };
+      if(module && typeof module.startFromContent === 'function'){
+        await module.startFromContent(appConfig);
+      }else{
+        alert('Adobe Express template browser is unavailable in this browser.');
+      }
+    }catch(err){
+      console.error(err);
+      alert('Could not open Adobe Express templates. Make sure you have valid Adobe credentials and are running the app over HTTPS.');
+    }
+  }
+
+  function toggleTranslations(){
+    const area = document.getElementById('translationArea');
+    area.classList.toggle('hidden', !document.getElementById('showTranslations').checked);
+    renderTranslationBoxes();
+  }
+
+  function renderTranslationBoxes(){
+    const container = document.getElementById('translationBoxes');
+    const lang = document.getElementById('translationLanguage').value;
+    container.innerHTML = '';
+    const map = {
+      zh:'Chinese (Simplified)',
+      ms:'Malay',
+      ta:'Tamil (Singapore)'
+    };
+    const box = document.createElement('div');
+    box.className = 'lang-box';
+    box.innerHTML = `
+      <div class="lang-head">
+        <strong>${map[lang]}</strong>
+        <span class="mini">Add the translated description here</span>
+      </div>
+      <textarea id="translationText" placeholder="Translated description"></textarea>
+    `;
+    container.appendChild(box);
+    document.getElementById('translationText').value = state.translationBoxes[lang] || '';
+    document.getElementById('translationText').oninput = (e) => {
+      state.translationBoxes[lang] = e.target.value;
+    };
+  }
+
+  function initCanvas(){
+    const { px } = sizeMap[state.size];
+    adobes.width = px[0];
+    adobes.height = px[1];
+    adobes.style.width = px[0] + 'px';
+    adobes.style.height = px[1] + 'px';
+    wrap.style.width = px[0] + 'px';
+    wrap.style.height = px[1] + 'px';
+    overlay.innerHTML = '';
+  }
+
+  function fitWrapText(text, maxCharsPerLine){
+    const words = text.split(/\s+/);
+    const lines = [];
+    let line = '';
+    for(const word of words){
+      if((line + ' ' + word).trim().length <= maxCharsPerLine){
+        line = (line + ' ' + word).trim();
+      }else{
+        if(line) lines.push(line);
+        line = word;
+      }
+    }
+    if(line) lines.push(line);
+    return lines;
+  }
+
+  function roundRect(c, x, y, w, h, r){
+    c.beginPath();
+    c.moveTo(x+r, y);
+    c.lineTo(x+w-r, y);
+    c.quadraticCurveTo(x+w, y, x+w, y+r);
+    c.lineTo(x+w, y+h-r);
+    c.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+    c.lineTo(x+r, y+h);
+    c.quadraticCurveTo(x, y+h, x, y+h-r);
+    c.lineTo(x, y+r);
+    c.quadraticCurveTo(x, y, x+r, y);
+    c.closePath();
+  }
+
+  function drawBackground(){
+    const g = ctx.createLinearGradient(0,0,adobes.width,adobes.height);
+    g.addColorStop(0, '#f8fafc');
+    g.addColorStop(1, '#e2e8f0');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,adobes.width,adobes.height);
+    ctx.fillStyle = 'rgba(59,130,246,0.07)';
+    for(let i=0;i<7;i++){
+      ctx.beginPath();
+      ctx.arc(adobes.width * (0.15 + i * 0.12), adobes.height * (0.12 + i * 0.08), Math.min(adobes.width,adobes.height)*0.08, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  function getPosterTitle(){
+    if(state.purpose === 'general'){
+      const desc = document.getElementById('generalDescription').value.trim();
+      const first = desc.split(/\s+/).slice(0,5).join(' ');
+      return first || 'Your Poster';
+    }
+    const title = document.getElementById('eventTitle').value.trim();
+    return title || 'Event Poster';
+  }
+
+  function drawGeneralPoster(){
+    const desc = document.getElementById('generalDescription').value.trim();
+    const template = getTemplateStyle();
+    if(template.id === 'current'){
+      drawBackground();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 54px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillText('Poster', 60, 110);
+      ctx.fillStyle = '#334155';
+      ctx.font = '400 24px Arial';
+      ctx.fillText('Generated from your description', 60, 150);
+
+      ctx.fillStyle = '#1f2937';
+      roundRect(ctx, 50, 210, adobes.width - 100, adobes.height - 300, 28);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 34px Arial';
+      ctx.fillText('Description', 90, 280);
+
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = '400 26px Arial';
+      const lines = fitWrapText(desc || 'Add a description to generate your poster.', 40);
+      let y = 330;
+      lines.slice(0, 10).forEach(line => {
+        ctx.fillText(line, 90, y);
+        y += 42;
+      });
+    }else{
+      ctx.fillStyle = template.bg1;
+      ctx.fillRect(0,0,adobes.width,adobes.height);
+      ctx.fillStyle = template.bg2;
+      ctx.fillRect(0,0,adobes.width,Math.max(180, adobes.height*0.28));
+      ctx.fillStyle = template.accent;
+      ctx.fillRect(0,0,24,adobes.height);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 58px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillText('Poster', 70, 110);
+      ctx.fillStyle = '#475569';
+      ctx.font = '400 24px Arial';
+      ctx.fillText('Template source: Adobe Express', 70, 150);
+
+      roundRect(ctx, 70, 210, adobes.width - 140, adobes.height - 300, 26);
+      ctx.fillStyle = 'rgba(255,255,255,.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15,23,42,.08)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 34px Arial';
+      ctx.fillText('Description', 110, 280);
+      ctx.fillStyle = '#334155';
+      ctx.font = '400 26px Arial';
+      const lines = fitWrapText(desc || 'Add a description to generate your poster.', 40);
+      let y = 330;
+      lines.slice(0, 10).forEach(line => {
+        ctx.fillText(line, 110, y);
+        y += 42;
+      });
+      ctx.fillStyle = template.accent;
+      ctx.fillRect(adobes.width - 210, 70, 130, 130);
+    }
+
+    drawFooter();
+  }
+
+  function drawEventPoster(){
+    const title = document.getElementById('eventTitle').value.trim() || 'Event Poster';
+    const date = document.getElementById('eventDate').value;
+    const time = document.getElementById('eventTime').value;
+    const location = document.getElementById('eventLocation').value.trim();
+    const desc = document.getElementById('eventDescription').value.trim();
+    const template = getTemplateStyle();
+
+    if(template.id === 'current'){
+      drawBackground();
+
+      const g = ctx.createLinearGradient(0, 0, adobes.width, 0);
+      g.addColorStop(0, '#0f172a');
+      g.addColorStop(1, '#334155');
+      ctx.fillStyle = g;
+      roundRect(ctx, 50, 50, adobes.width - 100, 210, 32);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 54px Arial';
+      ctx.fillText(title, 90, 125);
+      ctx.font = '400 24px Arial';
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.fillText('Date: ' + (date || '—') + '   Time: ' + (time || '—') + '   Location: ' + (location || '—'), 90, 170);
+
+      ctx.fillStyle = '#1f2937';
+      roundRect(ctx, 50, 290, adobes.width - 100, 360, 28);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 32px Arial';
+      ctx.fillText('About the event', 90, 350);
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = '400 25px Arial';
+      let y = 405;
+      fitWrapText(desc || 'Add a short description about the event.', 42).slice(0, 8).forEach(line => {
+        ctx.fillText(line, 90, y);
+        y += 40;
+      });
+
+      let y2 = 540;
+      const translations = [
+        ['Chinese (Simplified)', state.translationBoxes.zh],
+        ['Malay', state.translationBoxes.ms],
+        ['Tamil (Singapore)', state.translationBoxes.ta],
+      ].filter(([,v]) => v && v.trim());
+
+      if(translations.length){
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 28px Arial';
+        ctx.fillText('Translated description', 90, y2);
+        y2 += 34;
+        ctx.font = '400 22px Arial';
+        translations.forEach(([label, txt]) => {
+          ctx.fillStyle = '#334155';
+          ctx.fillText(label + ':', 90, y2);
+          y2 += 28;
+          ctx.fillStyle = '#475569';
+          fitWrapText(txt, 48).slice(0, 5).forEach(line => {
+            ctx.fillText(line, 110, y2);
+            y2 += 28;
+          });
+          y2 += 8;
+        });
+      }
+    }else{
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0,0,adobes.width,adobes.height);
+      ctx.fillStyle = '#ede9fe';
+      ctx.fillRect(0,0,adobes.width,Math.max(240, adobes.height*0.28));
+      ctx.fillStyle = template.accent;
+      ctx.fillRect(adobes.width - 180, 40, 120, 120);
+      ctx.fillStyle = '#111827';
+      ctx.font = '800 56px Arial';
+      ctx.fillText(title || 'Event Poster', 70, 120);
+      ctx.font = '400 24px Arial';
+      ctx.fillStyle = '#475569';
+      ctx.fillText('Adobe Express template mode', 70, 160);
+      roundRect(ctx, 70, 210, adobes.width - 140, 250, 26);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 28px Arial';
+      ctx.fillText('Event details', 110, 265);
+      ctx.font = '400 24px Arial';
+      ctx.fillStyle = '#334155';
+      ctx.fillText('Date: ' + (date || '—') + '   Time: ' + (time || '—'), 110, 310);
+      ctx.fillText('Location: ' + (location || '—'), 110, 350);
+      ctx.fillStyle = '#e0e7ff';
+      roundRect(ctx, 70, 490, adobes.width - 140, 160, 26);
+      ctx.fill();
+      ctx.fillStyle = '#111827';
+      ctx.font = '700 28px Arial';
+      ctx.fillText('About the event', 110, 545);
+      ctx.font = '400 24px Arial';
+      ctx.fillStyle = '#334155';
+      let y = 585;
+      fitWrapText(desc || 'Add a short description about the event.', 44).slice(0, 6).forEach(line => { ctx.fillText(line, 110, y); y += 34; });
+    }
+
+    drawFooter();
+  }
+
+  function drawFooter(){
+    ctx.fillStyle = '#475569';
+    ctx.font = '500 18px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('Created with Poster Maker', 60, adobes.height - 42);
+    ctx.textAlign = 'right';
+    ctx.fillText(new Date().toLocaleDateString(), adobes.width - 60, adobes.height - 42);
+    ctx.textAlign = 'left';
+  }
+
+  function drawImagesToCanvas(callback){
+    const items = state.layers.filter(l => l.type === 'img' && l.src);
+    if(items.length === 0){
+      callback();
+      return;
+    }
+    let loaded = 0;
+    items.forEach(item => {
+      const img = new Image();
+      img.onload = () => {
+        item.loadedImg = img;
+        loaded++;
+        if(loaded === items.length) callback();
+      };
+      img.onerror = () => {
+        loaded++;
+        if(loaded === items.length) callback();
+      };
+      img.src = item.src;
+    });
+  }
+
+  function renderPoster(){
+    if(!state.purpose){
+      drawBackground();
+      return;
+    }
+    initCanvas();
+    state.layers = state.layers.filter(l => l.type !== 'img');
+    // Preserve uploaded / AI items as draggable layers
+    const all = [];
+    if(state.aiImage){
+      all.push({...state.aiImage, type:'img', id: state.aiImage.id || 'ai'});
+    }
+    state.uploaded.forEach((u, idx) => all.push({...u, type:'img', id:u.id || `up-${idx}`}));
+    state.layers = all.map((l, i) => ({...l, z: i + 1, x: l.x ?? 40 + i*30, y: l.y ?? 350 + i*30, w: l.w ?? 180, h: l.h ?? 140}));
+    drawImagesToCanvas(() => {
+      if(state.purpose === 'general') drawGeneralPoster();
+      else drawEventPoster();
+      drawCanvasImages();
+      renderOverlay();
+    });
+  }
+
+  function drawCanvasImages(){
+    const items = state.layers.filter(l => l.type === 'img');
+    for(const item of items){
+      if(item.loadedImg){
+        ctx.save();
+        ctx.shadowColor = 'rgba(15,23,42,.18)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 6;
+        roundRect(ctx, item.x, item.y, item.w, item.h, 18);
+        ctx.clip();
+        ctx.drawImage(item.loadedImg, item.x, item.y, item.w, item.h);
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,.35)';
+        ctx.lineWidth = 2;
+        roundRect(ctx, item.x + 1, item.y + 1, item.w - 2, item.h - 2, 17);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function renderOverlay(){
+    overlay.innerHTML = '';
+    const items = state.layers.filter(l => l.type === 'img');
+    items.forEach((item, idx) => {
+      const el = document.createElement('div');
+      el.className = 'layer';
+      el.style.left = item.x + 'px';
+      el.style.top = item.y + 'px';
+      el.style.width = item.w + 'px';
+      el.style.height = item.h + 'px';
+      el.dataset.id = item.id || String(idx);
+      el.innerHTML = `<div class="label">${item.label || 'Image'}</div><img src="${item.src}" alt="image" />`;
+      makeDraggable(el);
+      overlay.appendChild(el);
+    });
+  }
+
+  function persistLayerPosition(id, x, y){
+    if(state.aiImage && state.aiImage.id === id){
+      state.aiImage.x = x;
+      state.aiImage.y = y;
+    }
+    state.uploaded = state.uploaded.map(u => u.id === id ? {...u, x, y} : u);
+    state.layers = state.layers.map(l => l.id === id ? {...l, x, y} : l);
+  }
+
+  function makeDraggable(el){
+    let drag = null;
+    el.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      drag = {
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: parseFloat(el.style.left),
+        origY: parseFloat(el.style.top)
+      };
+      el.style.zIndex = 20;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if(!drag) return;
+      const rect = wrap.getBoundingClientRect();
+      const scaleX = adobes.width / rect.width;
+      const scaleY = adobes.height / rect.height;
+      let x = drag.origX + (e.clientX - drag.startX) * scaleX;
+      let y = drag.origY + (e.clientY - drag.startY) * scaleY;
+      const w = parseFloat(el.style.width);
+      const h = parseFloat(el.style.height);
+      x = Math.max(0, Math.min(adobes.width - w, x));
+      y = Math.max(0, Math.min(adobes.height - h, y));
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      persistLayerPosition(el.dataset.id, x, y);
+    });
+    window.addEventListener('mouseup', () => {
+      drag = null;
+    });
+  }
+
+  function setAIStatus(message, isError = false){
+    const el = document.getElementById('aiStatus');
+    el.textContent = message || '';
+    el.style.color = isError ? '#fca5a5' : '';
+  }
+
+  function buildAIImagePrompt(){
+    const custom = document.getElementById('aiPrompt').value.trim();
+    if(custom) return custom;
+    if(state.purpose === 'event'){
+      const title = document.getElementById('eventTitle').value.trim();
+      const desc = document.getElementById('eventDescription').value.trim();
+      const date = document.getElementById('eventDate').value.trim();
+      const time = document.getElementById('eventTime').value.trim();
+      const location = document.getElementById('eventLocation').value.trim();
+      return `Poster illustration for an event poster. Title: ${title || 'Event'}. Description: ${desc || 'A community event'}. Date: ${date || 'TBA'}. Time: ${time || 'TBA'}. Location: ${location || 'TBA'}. Make it visually engaging, clean, and suitable for a printed poster.`;
+    }
+    const desc = document.getElementById('generalDescription').value.trim();
+    return desc || 'Poster illustration, clean and visually striking, suitable for a printed poster.';
+  }
+
+  async function generateAIImage(){
+    const apiKey = openAIKeyInput.value.trim();
+    if(!apiKey){
+      setAIStatus('Add your OpenAI API key to generate a real image.', true);
+      alert('Add your OpenAI API key first.');
+      return;
+    }
+
+    const prompt = buildAIImagePrompt();
+    const size = adobes.height >= adobes.width ? '1024x1536' : '1536x1024';
+    const button = document.querySelector('button[onclick="generateAIImage()"]');
+    const oldText = button ? button.textContent : '';
+    if(button) button.disabled = true;
+    if(button) button.textContent = 'Generating...';
+    setAIStatus('Generating image...');
+
+    try {
+      const response = await fetch('https://api.openai.com/v1/images/generations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: 'gpt-image-2.5-flare',
+          prompt,
+          size,
+          n: 1,
+          output_format: 'png',
+          background: 'auto',
+          quality: 'high'
+        })
+      });
+
+      if(!response.ok){
+        const errText = await response.text();
+        throw new Error(errText || `Image generation failed (${response.status})`);
+      }
+
+      const data = await response.json();
+      const item = data?.data?.[0];
+      const src = item?.b64_json ? `data:image/png;base64,${item.b64_json}` : item?.url;
+      if(!src) throw new Error('No image returned by the API.');
+
+      const img = new Image();
+      img.onload = () => {
+        const maxW = Math.max(240, adobes.width * 0.76);
+        const maxH = Math.max(180, adobes.height * 0.42);
+        const ratio = img.naturalWidth / img.naturalHeight || 1;
+        let w = maxW;
+        let h = w / ratio;
+        if(h > maxH){
+          h = maxH;
+          w = h * ratio;
+        }
+        const x = Math.max(0, (adobes.width - w) / 2);
+        const y = Math.max(0, state.purpose === 'event' ? adobes.height * 0.15 : adobes.height * 0.18);
+
+        state.aiImage = {
+          id: 'ai-image',
+          src,
+          label: 'AI image',
+          x,
+          y,
+          w,
+          h
+        };
+        document.getElementById('aiImagePreview').classList.remove('hidden');
+        document.getElementById('aiImagePreview').innerHTML = `<img src="${src}" alt="AI generated image"><small>${escapeHtml(prompt)}</small>`;
+        setAIStatus('Image generated and placed on the poster. Drag it anywhere in the preview.');
+        renderPoster();
+      };
+      img.onerror = () => {
+        throw new Error('The returned image could not be loaded.');
+      };
+      img.src = src;
+    } catch (error) {
+      console.error(error);
+      setAIStatus(error.message || 'Image generation failed.', true);
+      alert(error.message || 'Image generation failed.');
+    } finally {
+      if(button) button.disabled = false;
+      if(button) button.textContent = oldText;
+    }
+  }
+
+  function clearAIImage(){
+    state.aiImage = null;
+    document.getElementById('aiImagePreview').classList.add('hidden');
+    document.getElementById('aiImagePreview').innerHTML = '';
+    setAIStatus('AI image removed.');
+    renderPoster();
+  }
+
+  function wrapLines(c, text, x, y, maxWidth, lineHeight, maxLines){
+    const words = text.split(/\s+/);
+    let line = '';
+    const lines = [];
+    for(const word of words){
+      const test = line ? line + ' ' + word : word;
+      if(c.measureText(test).width > maxWidth && line){
+        lines.push(line);
+        line = word;
+      }else{
+        line = test;
+      }
+    }
+    if(line) lines.push(line);
+    lines.slice(0, maxLines).forEach((l, i) => c.fillText(l, x, y + i * lineHeight));
+  }
+
+  function handlePngUpload(e){
+    const files = Array.from(e.target.files || []).filter(f => f.type === 'image/png');
+    const remaining = 3 - state.uploaded.length;
+    const chosen = files.slice(0, remaining);
+    chosen.forEach((file, index) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = img.width / img.height;
+          const w = Math.min(190, adobes.width * 0.25);
+          const h = Math.max(90, w / ratio);
+          const layer = {
+            id: `upload-${Date.now()}-${index}-${Math.random().toString(36).slice(2,7)}`,
+            src: reader.result,
+            label: file.name.replace(/\.png$/i,''),
+            x: 60 + state.uploaded.length * 30,
+            y: 400 + state.uploaded.length * 24,
+            w,
+            h,
+            type:'img'
+          };
+          state.uploaded.push(layer);
+          renderPoster();
+          renderUploadedThumbs();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  }
+
+  function renderUploadedThumbs(){
+    const box = document.getElementById('uploadedThumbs');
+    box.innerHTML = '';
+    state.uploaded.forEach((u, idx) => {
+      const div = document.createElement('div');
+      div.className = 'thumb';
+      div.innerHTML = `<img src="${u.src}" alt="${escapeHtml(u.label)}"><small>${escapeHtml(u.label)}</small>`;
+      box.appendChild(div);
+    });
+  }
+
+  function generatePoster(){
+    if(!state.purpose){
+      alert('Choose a poster purpose first.');
+      return;
+    }
+    if(state.purpose === 'general'){
+      if(!document.getElementById('generalDescription').value.trim()){
+        alert('Enter a description for the general poster.');
+        return;
+      }
+    }else{
+      const fields = ['eventDate','eventTime','eventLocation','eventDescription'];
+      const missing = fields.some(id => !document.getElementById(id).value.trim());
+      if(missing){
+        alert('Please fill in the event date, time, location, and description.');
+        return;
+      }
+    }
+    renderPoster();
+    alert('Poster generated. You can now download it or save it to past posters.');
+  }
+
+  function downloadPoster(){
+    renderPoster();
+    setTimeout(() => {
+      const link = document.createElement('a');
+      link.download = `poster-${state.purpose || 'design'}-${state.size}.png`;
+      link.href = adobes.toDataURL('image/png');
+      link.click();
+      saveCurrentPoster(true);
+    }, 30);
+  }
+
+  function saveCurrentPoster(silent=false){
+    renderPoster();
+    setTimeout(() => {
+      const poster = {
+        id: Date.now(),
+        title: getPosterTitle(),
+        size: state.size,
+        purpose: state.purpose,
+        createdAt: new Date().toISOString(),
+        image: adobes.toDataURL('image/png')
+      };
+      const posters = JSON.parse(localStorage.getItem('posterMakerPosters') || '[]');
+      posters.unshift(poster);
+      localStorage.setItem('posterMakerPosters', JSON.stringify(posters.slice(0, 30)));
+      if(!silent) alert('Saved to past posters.');
+    }, 30);
+  }
+
+  function renderPastPosters(){
+    const posters = JSON.parse(localStorage.getItem('posterMakerPosters') || '[]');
+    const box = document.getElementById('pastPosters');
+    if(!posters.length){
+      box.innerHTML = `<div class="card" style="grid-column:1/-1"><p>No posters saved yet.</p></div>`;
+      return;
+    }
+    box.innerHTML = posters.map(p => `
+      <div class="poster-item">
+        <img src="${p.image}" alt="${escapeHtml(p.title)}">
+        <h4>${escapeHtml(p.title)}</h4>
+        <p>${escapeHtml(p.size)} • ${escapeHtml(p.purpose || 'poster')} • ${new Date(p.createdAt).toLocaleString()}</p>
+        <div class="btn-row">
+          <a class="btn secondary" href="${p.image}" download="poster-${p.id}.png" style="text-decoration:none;display:inline-block">Download</a>
+          <button class="btn ghost" onclick="previewPoster(${p.id})">Open</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function previewPoster(id){
+    const posters = JSON.parse(localStorage.getItem('posterMakerPosters') || '[]');
+    const poster = posters.find(p => p.id === id);
+    if(!poster) return;
+    const w = window.open('');
+    w.document.write(`<!DOCTYPE html><html><head><title>${poster.title}</title><style>body{margin:0;background:#111827;display:grid;place-items:center;min-height:100vh;font-family:Arial,sans-serif}img{max-width:95vw;max-height:95vh;box-shadow:0 20px 60px rgba(0,0,0,.4)}</style></head><body><img src="${poster.image}" alt="${poster.title}"></body></html>`);
+    w.document.close();
+  }
+
+  function escapeHtml(str){
+    return String(str || '').replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+
+  // Initial setup
+  initCanvas();
+  drawBackground();
+  renderTranslationBoxes();
+  renderTemplateCards();
+  handleSetupChange();
+  handleTemplateChange();
+
+  (function(){
+    const originalDrawBackground = window.drawBackground;
+    const originalDrawGeneralPoster = window.drawGeneralPoster;
+    const originalDrawEventPoster = window.drawEventPoster;
+    const originalHandleTemplateChange = window.handleTemplateChange;
+    const originalRenderTemplateCards = window.renderTemplateCards;
+    const originalSelectTemplate = window.selectTemplate;
+    const originalGetTemplateStyle = window.getTemplateStyle;
+
+    Object.assign(state, {
+      backgroundStyle: state.backgroundStyle || 'brush',
+      backgroundColor1: state.backgroundColor1 || '#2fa7ff',
+      backgroundColor2: state.backgroundColor2 || '#e6f3ff'
+    });
+
+    if(!templateCatalog.some(t => t.id === 'fitness-template')){
+      templateCatalog.push({
+        id: 'fitness-template',
+        title: 'Editable poster template',
+        subtitle: 'Clean layout based on your reference',
+        accent: '#eab308',
+        bg1: '#0f172a',
+        bg2: '#f8fafc'
+      });
+    }
+
+    function hexToRgb(hex){
+      const match = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex || '');
+      if(!match) return {r:255,g:255,b:255};
+      return {
+        r: parseInt(match[1], 16),
+        g: parseInt(match[2], 16),
+        b: parseInt(match[3], 16)
+      };
+    }
+
+    function rgba(hex, alpha){
+      const {r,g,b} = hexToRgb(hex);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function fillBrushStroke(c, x, y, w, h, color, alpha = 1, radius = 18){
+      c.save();
+      c.globalAlpha = alpha;
+      c.fillStyle = color;
+      roundRect(c, x, y, w, h, radius);
+      c.fill();
+      c.restore();
+    }
+
+    function drawBrushWave(c, startX, startY, width, height, color, alpha){
+      c.save();
+      c.globalAlpha = alpha;
+      c.strokeStyle = color;
+      c.lineWidth = Math.max(12, height * 0.12);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(startX, startY);
+      c.quadraticCurveTo(startX + width * 0.22, startY - height * 0.35, startX + width * 0.48, startY + height * 0.08);
+      c.quadraticCurveTo(startX + width * 0.72, startY + height * 0.42, startX + width, startY);
+      c.stroke();
+      c.restore();
+    }
+
+    function sanitizeId(str){
+      return String(str || 'template').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'template';
+    }
+
+    function saveCustomTemplates(){
+      localStorage.setItem('posterMakerCustomTemplates', JSON.stringify(state.customTemplates.slice(0, 20)));
+    }
+
+    function getSelectedCustomTemplate(){
+      return state.customTemplates.find(t => t.id === state.templateChoice) || null;
+    }
+
+    function drawCustomTemplateReference(template){
+      if(!template || !template.image) return;
+      if(template.loadedImg){
+        ctx.save();
+        ctx.globalAlpha = 0.18;
+        ctx.drawImage(template.loadedImg, 0, 0, adobes.width, adobes.height);
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = 'rgba(255,255,255,.36)';
+        ctx.fillRect(0, 0, adobes.width, adobes.height);
+        ctx.restore();
+        return;
+      }
+      if(template.loading) return;
+      template.loading = true;
+      const img = new Image();
+      img.onload = () => {
+        template.loadedImg = img;
+        template.loading = false;
+        renderPoster();
+      };
+      img.onerror = () => {
+        template.loading = false;
+      };
+      img.src = template.image;
+    }
+
+    function wrapTextLines(c, text, maxWidth){
+      const paragraphs = String(text || '').replace(/\r/g, '').split('\n');
+      const lines = [];
+      paragraphs.forEach((para, paraIndex) => {
+        const words = para.trim().split(/\s+/).filter(Boolean);
+        if(!words.length){
+          lines.push('');
+        }else{
+          let line = '';
+          words.forEach(word => {
+            const candidate = line ? `${line} ${word}` : word;
+            if(c.measureText(candidate).width <= maxWidth || !line){
+              line = candidate;
+            }else{
+              lines.push(line);
+              line = word;
+            }
+          });
+          if(line) lines.push(line);
+        }
+        if(paraIndex < paragraphs.length - 1) lines.push('');
+      });
+      return lines.length ? lines : [''];
+    }
+
+    function drawFitText(c, text, x, y, w, h, options = {}){
+      const {
+        fontFamily = 'Arial',
+        fontWeight = '400',
+        minSize = 10,
+        maxSize = 40,
+        lineHeight = 1.15,
+        color = '#000',
+        align = 'left',
+        valign = 'top',
+        padding = 0,
+        maxLines = Infinity,
+        italic = false,
+      } = options;
+
+      const innerW = Math.max(8, w - padding * 2);
+      const innerH = Math.max(8, h - padding * 2);
+      const txt = String(text || '').trim() || (options.fallback || '');
+      const hardMin = Math.max(2, Math.floor(options.absoluteMinSize || 2));
+      const topSize = Math.max(hardMin, Math.floor(maxSize));
+      let best = { size: hardMin, lines: wrapTextLines(c, txt, innerW) };
+
+      for(let size = topSize; size >= hardMin; size--){
+        c.font = `${italic ? 'italic ' : ''}${fontWeight} ${size}px ${fontFamily}`;
+        let lines = wrapTextLines(c, txt, innerW);
+        if(Number.isFinite(maxLines)){
+          // Respect maxLines for explicitly limited labels, but keep enough room
+          // to shrink so the capped text still fits inside the box.
+          lines = lines.slice(0, maxLines);
+        }
+        const linePx = size * lineHeight;
+        const totalH = lines.length * linePx;
+        const widest = lines.reduce((m, line) => Math.max(m, c.measureText(line).width), 0);
+        if(widest <= innerW && totalH <= innerH){
+          best = { size, lines };
+          break;
+        }
+        if(size === hardMin){
+          best = { size, lines };
+        }
+      }
+
+      c.save();
+      c.beginPath();
+      c.rect(x + 0.5, y + 0.5, Math.max(1, w - 1), Math.max(1, h - 1));
+      c.clip();
+      c.fillStyle = color;
+      c.textAlign = align;
+      c.textBaseline = 'top';
+      c.font = `${italic ? 'italic ' : ''}${fontWeight} ${best.size}px ${fontFamily}`;
+
+      const linePx = best.size * lineHeight;
+      const totalH = best.lines.length * linePx;
+      let startY = y + padding;
+      if(valign === 'middle'){
+        startY = y + padding + Math.max(0, (innerH - totalH) / 2);
+      }else if(valign === 'bottom'){
+        startY = y + h - padding - totalH;
+      }
+
+      best.lines.forEach((line, idx) => {
+        let drawX = x + padding;
+        if(align === 'center') drawX = x + w / 2;
+        else if(align === 'right') drawX = x + w - padding;
+        c.fillText(line, drawX, startY + idx * linePx);
+      });
+      c.restore();
+      return best;
+    }
+
+    function drawTitleBlock(title, subtitle){
+      ctx.save();
+      ctx.fillStyle = '#0f3e8a';
+      roundRect(ctx, 42, 56, adobes.width * 0.56, adobes.height * 0.28, 30);
+      ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#123d86';
+      ctx.fillRect(24, 80, adobes.width * 0.54, adobes.height * 0.16);
+      ctx.globalAlpha = 1;
+      drawFitText(ctx, (title || 'PROGRAM TITLE HERE').toUpperCase(), 60, 100, adobes.width * 0.48, 92, {
+        fontWeight: '800',
+        maxSize: Math.max(28, Math.round(adobes.width * 0.075)),
+        minSize: 16,
+        lineHeight: 1.0,
+        color: '#ffffff',
+        maxLines: 999,
+        fallback: 'PROGRAM TITLE HERE'
+      });
+      drawFitText(ctx, 'TITLE HERE', 60, 190, adobes.width * 0.42, 42, {
+        fontWeight: '800',
+        maxSize: Math.max(20, Math.round(adobes.width * 0.052)),
+        minSize: 12,
+        lineHeight: 1.0,
+        color: '#fde047',
+        maxLines: 2
+      });
+      drawFitText(ctx, subtitle || 'Subtitle or Tagline Here', 74, 232, adobes.width * 0.44, 44, {
+        fontWeight: '400',
+        italic: true,
+        maxSize: 24,
+        minSize: 12,
+        lineHeight: 1.0,
+        color: '#fff',
+        maxLines: 2
+      });
+      drawBrushWave(ctx, 78, 304, adobes.width * 0.34, 28, '#fde047', 0.95);
+      ctx.restore();
+    }
+
+    function drawImagePlaceholderBox(){
+      const x = adobes.width * 0.64;
+      const y = 28;
+      const w = adobes.width * 0.31;
+      const h = adobes.height * 0.33;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.33)';
+      roundRect(ctx, x, y, w, h, 30);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 8;
+      roundRect(ctx, x + 4, y + 4, w - 8, h - 8, 26);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(15,23,42,0.25)';
+      ctx.font = '700 24px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('AI-Generated', x + w/2, y + h*0.56);
+      ctx.fillText('Image Here', x + w/2, y + h*0.68);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
+    function drawAboutBox(title, body, left, top, width, height, borderColor){
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, left, top, width, height, 28);
+      ctx.fill();
+      ctx.strokeStyle = borderColor || '#fde047';
+      ctx.lineWidth = 5;
+      roundRect(ctx, left, top, width, height, 28);
+      ctx.stroke();
+      drawFitText(ctx, title, left + 24, top + 14, width - 48, 34, {
+        fontWeight: '700',
+        maxSize: 28,
+        minSize: 14,
+        lineHeight: 1.0,
+        color: '#123d86',
+        maxLines: 1
+      });
+      drawFitText(ctx, body || 'Add a short description of the program here.', left + 24, top + 56, width - 48, height - 72, {
+        fontWeight: '400',
+        maxSize: 24,
+        minSize: 10,
+        lineHeight: 1.15,
+        color: '#1e3a8a',
+        maxLines: 999
+      });
+      ctx.restore();
+    }
+
+    function drawEventDetailBox(left, top, width, height, items){
+      ctx.save();
+      ctx.fillStyle = '#fff';
+      roundRect(ctx, left, top, width, height, 28);
+      ctx.fill();
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 5;
+      roundRect(ctx, left, top, width, height, 28);
+      ctx.stroke();
+      const rowHeight = height / items.length;
+      items.forEach((item, idx) => {
+        const y = top + rowHeight * idx;
+        if(idx > 0){
+          ctx.strokeStyle = '#c7d2fe';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(left + 20, y);
+          ctx.lineTo(left + width - 20, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#123d86';
+        ctx.beginPath();
+        ctx.arc(left + 42, y + rowHeight * 0.5, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 18px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.icon || '•', left + 42, y + rowHeight * 0.5 + 7);
+        ctx.textAlign = 'left';
+        drawFitText(ctx, item.title, left + 84, y + 8, width - 120, 28, {
+          fontWeight: '700',
+          maxSize: 24,
+          minSize: 13,
+          lineHeight: 1.0,
+          color: '#123d86',
+          maxLines: 1
+        });
+        drawFitText(ctx, item.value || '—', left + 84, y + 36, width - 120, rowHeight - 44, {
+          fontWeight: '400',
+          maxSize: 20,
+          minSize: 11,
+          lineHeight: 1.1,
+          color: '#1e3a8a',
+          maxLines: 999
+        });
+      });
+      ctx.restore();
+    }
+
+    function drawBenefitsBox(left, top, width, height){
+      ctx.save();
+      ctx.fillStyle = '#fff';
+      roundRect(ctx, left, top, width, height, 30);
+      ctx.fill();
+      ctx.strokeStyle = '#7e22ce';
+      ctx.lineWidth = 5;
+      roundRect(ctx, left, top, width, height, 30);
+      ctx.stroke();
+      drawFitText(ctx, 'Why You Should Attend', left + 16, top + 10, width - 32, 34, {
+        fontWeight: '700',
+        maxSize: 28,
+        minSize: 14,
+        lineHeight: 1.0,
+        color: '#7e22ce',
+        maxLines: 1,
+        align: 'center'
+      });
+      const cols = 3;
+      const colW = width / cols;
+      const labels = ['Benefit 1 Here', 'Benefit 2 Here', 'Benefit 3 Here'];
+      for(let i=1;i<cols;i++){
+        ctx.strokeStyle = '#c4b5fd';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(left + colW * i, top + 66);
+        ctx.lineTo(left + colW * i, top + height - 24);
+        ctx.stroke();
+      }
+      const iconColors = ['#2563eb', '#84cc16', '#a855f7'];
+      labels.forEach((label, i) => {
+        const cx = left + colW * i + colW / 2;
+        const cy = top + 115;
+        ctx.fillStyle = iconColors[i];
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 30px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(i === 0 ? '♥' : i === 1 ? '✦' : '☺', cx, cy + 10);
+        drawFitText(ctx, label, left + colW * i + 14, top + height - 72, colW - 28, 32, {
+          fontWeight: '700',
+          maxSize: 22,
+          minSize: 11,
+          lineHeight: 1.0,
+          color: '#123d86',
+          maxLines: 999,
+          align: 'center'
+        });
+      });
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
+    function drawStyledBackground(){
+      const c1 = state.backgroundColor1 || '#2fa7ff';
+      const c2 = state.backgroundColor2 || '#e6f3ff';
+      const style = state.backgroundStyle || 'brush';
+      if(style === 'solid'){
+        ctx.fillStyle = c1;
+        ctx.fillRect(0,0,adobes.width,adobes.height);
+        ctx.fillStyle = rgba(c2, 0.22);
+        ctx.fillRect(adobes.width * 0.1, adobes.height * 0.1, adobes.width * 0.38, adobes.height * 0.18);
+        ctx.fillStyle = rgba('#ffffff', 0.12);
+        ctx.beginPath();
+        ctx.arc(adobes.width * 0.82, adobes.height * 0.18, adobes.width * 0.18, 0, Math.PI*2);
+        ctx.fill();
+      }else if(style === 'gradient'){
+        const g = ctx.createLinearGradient(0,0,adobes.width,adobes.height);
+        g.addColorStop(0, c1);
+        g.addColorStop(1, c2);
+        ctx.fillStyle = g;
+        ctx.fillRect(0,0,adobes.width,adobes.height);
+        drawBrushWave(ctx, adobes.width * 0.06, adobes.height * 0.12, adobes.width * 0.45, 34, '#0f3e8a', 0.16);
+        drawBrushWave(ctx, adobes.width * 0.16, adobes.height * 0.82, adobes.width * 0.58, 38, '#fde047', 0.38);
+      }else if(style === 'paper'){
+        ctx.fillStyle = c2;
+        ctx.fillRect(0,0,adobes.width,adobes.height);
+        ctx.fillStyle = rgba(c1, 0.12);
+        ctx.beginPath();
+        ctx.arc(adobes.width * 0.12, adobes.height * 0.18, adobes.width * 0.16, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(adobes.width * 0.82, adobes.height * 0.78, adobes.width * 0.2, 0, Math.PI*2);
+        ctx.fill();
+        drawBrushWave(ctx, adobes.width * 0.08, adobes.height * 0.12, adobes.width * 0.52, 28, c1, 0.42);
+      }else{
+        const g = ctx.createLinearGradient(0,0,adobes.width,adobes.height);
+        g.addColorStop(0, c1);
+        g.addColorStop(1, '#ffffff');
+        ctx.fillStyle = g;
+        ctx.fillRect(0,0,adobes.width,adobes.height);
+        drawBrushWave(ctx, adobes.width * 0.08, adobes.height * 0.08, adobes.width * 0.48, 42, '#123d86', 0.22);
+        drawBrushWave(ctx, adobes.width * 0.12, adobes.height * 0.86, adobes.width * 0.60, 44, c2, 0.8);
+      }
+      ctx.fillStyle = rgba('#ffffff', 0.18);
+      for(let i=0;i<8;i++){
+        ctx.beginPath();
+        ctx.arc(adobes.width * (0.08 + i * 0.11), adobes.height * (0.08 + (i % 3) * 0.12), Math.min(adobes.width, adobes.height) * 0.022, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+
+    window.handleBackgroundChange = function(){
+      state.backgroundStyle = document.getElementById('backgroundStyle').value;
+      state.backgroundColor1 = document.getElementById('backgroundColor1').value;
+      state.backgroundColor2 = document.getElementById('backgroundColor2').value;
+      renderPoster();
+    };
+
+    window.handleTemplateChange = function(){
+      state.templateSource = document.getElementById('templateSource').value;
+      const editablePanel = document.getElementById('editableTemplatePanel');
+      const adobePanel = document.getElementById('adobeTemplatePanel');
+      const customPanel = document.getElementById('customTemplatePanel');
+      if(editablePanel) editablePanel.classList.toggle('hidden', state.templateSource !== 'editable');
+      if(adobePanel) adobePanel.classList.toggle('hidden', state.templateSource !== 'adobe');
+      if(customPanel) customPanel.classList.toggle('hidden', state.templateSource !== 'custom');
+      if(state.templateSource === 'editable'){
+        state.templateChoice = 'fitness-template';
+        const bgStyle = document.getElementById('backgroundStyle');
+        const bg1 = document.getElementById('backgroundColor1');
+        const bg2 = document.getElementById('backgroundColor2');
+        if(bgStyle) bgStyle.value = state.backgroundStyle || 'brush';
+        if(bg1) bg1.value = state.backgroundColor1 || '#2fa7ff';
+        if(bg2) bg2.value = state.backgroundColor2 || '#e6f3ff';
+      }else if(state.templateSource === 'adobe'){
+        state.adobeClientId = document.getElementById('adobeClientId').value.trim();
+        if(state.templateChoice === 'current' || state.templateChoice === 'fitness-template') state.templateChoice = 'adobe-clean';
+      }else if(state.templateSource === 'custom'){
+        const nameEl = document.getElementById('customTemplateName');
+        if(nameEl && !nameEl.value.trim()) nameEl.value = 'My custom template';
+      }else{
+        state.templateChoice = 'current';
+      }
+      renderTemplateCards();
+      renderPoster();
+    };
+
+    window.handleCustomTemplateFile = function(event){
+      const file = event.target.files && event.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.pendingCustomTemplateImage = reader.result;
+        const previewBox = document.getElementById('customTemplateCards');
+        if(previewBox && !state.customTemplates.length){
+          previewBox.innerHTML = `<div class="card" style="grid-column:1/-1;padding:12px"><p class="help" style="margin:0">Image loaded. Add a name and click Save custom template.</p></div>`;
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.addCustomTemplate = function(){
+      const nameEl = document.getElementById('customTemplateName');
+      const name = (nameEl && nameEl.value.trim()) || 'My custom template';
+      const image = state.pendingCustomTemplateImage || '';
+      if(!image){
+        alert('Please upload a template reference image first.');
+        return;
+      }
+      const id = 'custom-' + Date.now() + '-' + sanitizeId(name);
+      const template = {
+        id,
+        name,
+        image,
+        title: name,
+        subtitle: 'Your uploaded layout reference',
+        accent: '#1d4ed8',
+        bg1: '#ffffff',
+        bg2: '#dbeafe'
+      };
+      state.customTemplates.unshift(template);
+      saveCustomTemplates();
+      state.templateSource = 'custom';
+      state.templateChoice = id;
+      document.getElementById('templateSource').value = 'custom';
+      renderTemplateCards();
+      renderPoster();
+      alert('Custom template saved.');
+    };
+
+    window.renderTemplateCards = function(){
+      const editableBox = document.getElementById('editableTemplateCards');
+      const adobeBox = document.getElementById('templateCards');
+      const customBox = document.getElementById('customTemplateCards');
+      if(editableBox){
+        editableBox.innerHTML = state.templateSource === 'editable'
+          ? `<div class="template-card active">
+               <div class="template-preview" style="background:linear-gradient(135deg, #2fa7ff, #e6f3ff);">
+                 <div class="bar" style="background:linear-gradient(135deg, #123d86, #fde047); opacity:.95"></div>
+               </div>
+               <strong>Editable poster template</strong>
+               <div class="mini">Based on your cleaned reference poster</div>
+             </div>`
+          : '';
+      }
+      if(adobeBox){
+        const cards = templateCatalog.filter(t => t.id !== 'current' && t.id !== 'fitness-template');
+        adobeBox.innerHTML = state.templateSource === 'adobe' ? cards.map(t => `
+          <div class="template-card ${state.templateChoice === t.id ? 'active' : ''}" onclick="selectTemplate('${t.id}')">
+            <div class="template-preview" style="background:linear-gradient(135deg, ${t.bg1}, ${t.bg2});">
+              <div class="bar" style="background:linear-gradient(135deg, ${t.accent}, ${t.bg2}); opacity:.95"></div>
+            </div>
+            <strong>${t.title}</strong>
+            <div class="mini">${t.subtitle}</div>
+          </div>
+        `).join('') : '';
+      }
+      if(customBox){
+        customBox.innerHTML = state.templateSource === 'custom' ? (state.customTemplates.length ? state.customTemplates.map(t => `
+          <div class="template-card ${state.templateChoice === t.id ? 'active' : ''}" onclick="selectTemplate('${t.id}')">
+            <div class="template-preview" style="background-image:url('${t.image}'); background-size:cover; background-position:center;">
+              <div class="bar" style="background:linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,255,255,.15)); opacity:1"></div>
+            </div>
+            <strong>${escapeHtml(t.name)}</strong>
+            <div class="mini">Your uploaded layout reference</div>
+          </div>
+        `).join('') : '<div class="card" style="grid-column:1/-1;padding:12px"><p class="help" style="margin:0">Upload a reference image, name it, and save it to create your first custom template.</p></div>') : '';
+      }
+    };
+
+    window.selectTemplate = function(id){
+      state.templateChoice = id;
+      renderTemplateCards();
+      renderPoster();
+    };
+
+    window.getTemplateStyle = function(){
+      const custom = getSelectedCustomTemplate();
+      if(custom) return custom;
+      return templateCatalog.find(t => t.id === state.templateChoice) || templateCatalog[0];
+    };
+
+    window.drawBackground = function(){
+      drawStyledBackground();
+    };
+
+    function drawFitnessGeneralTemplate(){
+      drawTitleBlock((document.getElementById('generalDescription').value.trim().split(/\s+/).slice(0,4).join(' ') || 'PROGRAM TITLE HERE'), 'Subtitle or Tagline Here');
+      drawImagePlaceholderBox();
+      drawAboutBox('About the Program', document.getElementById('generalDescription').value.trim(), adobes.width * 0.03, adobes.height * 0.41, adobes.width * 0.58, adobes.height * 0.24, '#fde047');
+      drawAboutBox('Additional Information', 'Use this area for extra notes, reminders, instructions, or other details that support the poster message.', adobes.width * 0.03, adobes.height * 0.69, adobes.width * 0.92, adobes.height * 0.14, '#7e22ce');
+      drawBrushWave(ctx, adobes.width * 0.07, adobes.height * 0.92, adobes.width * 0.82, 32, '#0f3e8a', 0.95);
+      drawFitText(ctx, 'Add more details here', adobes.width * 0.55, adobes.height * 0.76, adobes.width * 0.38, 36, {
+        fontWeight: '800',
+        maxSize: 26,
+        minSize: 8,
+        lineHeight: 1.0,
+        color: '#ffffff',
+        maxLines: 1,
+        align: 'center'
+      });
+    }
+
+    function drawFitnessEventTemplate(){
+      const title = document.getElementById('eventTitle').value.trim() || 'PROGRAM TITLE HERE';
+      const desc = document.getElementById('eventDescription').value.trim();
+      const date = document.getElementById('eventDate').value;
+      const time = document.getElementById('eventTime').value;
+      const location = document.getElementById('eventLocation').value.trim();
+      const subtitle = 'Subtitle or Tagline Here';
+      drawTitleBlock(title, subtitle);
+      drawImagePlaceholderBox();
+      drawAboutBox('About the Program', desc, adobes.width * 0.03, adobes.height * 0.41, adobes.width * 0.58, adobes.height * 0.24, '#fde047');
+      const translations = [
+        ['Chinese (Simplified)', state.translationBoxes.zh],
+        ['Malay', state.translationBoxes.ms],
+        ['Tamil (Singapore)', state.translationBoxes.ta],
+      ].filter(([, v]) => v && v.trim());
+      if(translations.length){
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        roundRect(ctx, adobes.width * 0.03, adobes.height * 0.56, adobes.width * 0.58, adobes.height * 0.1, 20);
+        ctx.fill();
+        drawFitText(ctx, 'Translated description', adobes.width * 0.05, adobes.height * 0.575, adobes.width * 0.52, 24, {
+          fontWeight: '700',
+          maxSize: 22,
+          minSize: 12,
+          lineHeight: 1.0,
+          color: '#123d86',
+          maxLines: 1
+        });
+        drawFitText(ctx, translations.map(([label]) => label).join(' • '), adobes.width * 0.05, adobes.height * 0.61, adobes.width * 0.52, 20, {
+          fontWeight: '400',
+          maxSize: 18,
+          minSize: 10,
+          lineHeight: 1.0,
+          color: '#1e3a8a',
+          maxLines: 1
+        });
+        ctx.restore();
+      }
+      drawEventDetailBox(adobes.width * 0.64, adobes.height * 0.44, adobes.width * 0.33, adobes.height * 0.28, [
+        {icon:'📅', title:'Date', value: date || 'DD MMM YYYY'},
+        {icon:'⏰', title:'Time', value: time || '00:00 AM – 00:00 PM'},
+        {icon:'📍', title:'Location', value: location || 'Venue name, address here'}
+      ]);
+      drawBenefitsBox(adobes.width * 0.03, adobes.height * 0.72, adobes.width * 0.94, adobes.height * 0.17);
+      drawBrushWave(ctx, adobes.width * 0.04, adobes.height * 0.95, adobes.width * 0.76, 28, '#0f3e8a', 0.75);
+    }
+
+    window.drawGeneralPoster = function(){
+      const template = getTemplateStyle();
+      if(template.id === 'fitness-template'){
+        drawBackground();
+        drawFitnessGeneralTemplate();
+        drawFooter();
+      }else if(template.image){
+        drawBackground();
+        drawCustomTemplateReference(template);
+        originalDrawGeneralPoster();
+      }else{
+        originalDrawGeneralPoster();
+      }
+    };
+
+    window.drawEventPoster = function(){
+      const template = getTemplateStyle();
+      if(template.id === 'fitness-template'){
+        drawBackground();
+        drawFitnessEventTemplate();
+        drawFooter();
+      }else if(template.image){
+        drawBackground();
+        drawCustomTemplateReference(template);
+        originalDrawEventPoster();
+      }else{
+        originalDrawEventPoster();
+      }
+    };
+
+    // Initialize controls on load.
+    const sourceEl = document.getElementById('templateSource');
+    if(sourceEl && !sourceEl.value) sourceEl.value = 'current';
+    renderTemplateCards();
+  })();
+
+</script>
+</body>
+</html>
